@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cart2Plate AI — Culinary Alchemy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --void: #050508;
+      --ink: #0f0f14;
+      --surface: rgba(255,255,255,0.03);
+      --glass: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.08);
+      --text: #f0f0f5;
+      --muted: #6b6b7b;
+      --amber: #f59e0b;
+      --amber-glow: rgba(245,158,11,0.3);
+      --coral: #f97316;
+      --rose: #e11d48;
+      --cyan: #06b6d4;
+      --cyan-glow: rgba(6,182,212,0.3);
+      --lime: #84cc16;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--void);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    /* Animated background mesh */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 40%, rgba(245,158,11,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 60% at 80% 60%, rgba(6,182,212,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse 50% 40% at 50% 100%, rgba(225,29,72,0.05) 0%, transparent 50%);
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: 
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 0%, transparent 70%);
+    }
+
+    /* Floating particles */
+    .particle {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+      animation: floatUp linear infinite;
+      opacity: 0.6;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(100vh) scale(0); opacity: 0; }
+      10% { opacity: 0.6; }
+      90% { opacity: 0.6; }
+      100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+    }
+
+    /* Header */
+    .app-header {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 100px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(6,182,212,0.1));
+      border: 1px solid rgba(245,158,11,0.25);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 1.25rem;
+      animation: badgePulse 3s ease-in-out infinite;
+    }
+    @keyframes badgePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.2); }
+      50% { box-shadow: 0 0 20px 4px rgba(245,158,11,0.1); }
+    }
+
+    .badge-pill .live-dot {
+      width: 6px; height: 6px;
+      background: var(--lime);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--lime);
+      animation: blink 1.5s ease-in-out infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .app-header h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 3.2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 0%, var(--amber) 50%, var(--coral) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.75rem;
+    }
+
+    .app-header p {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 480px;
+      line-height: 1.6;
+    }
+
+    /* Main layout */
+    .alchemy-stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1100px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (min-width: 900px) {
+      .alchemy-stage {
+        grid-template-columns: 1fr auto 1fr;
+        gap: 0;
+      }
+    }
+
+    /* Connector pipe (desktop only) */
+    .connector-pipe {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 1rem;
+      position: relative;
+      height: 320px;
+    }
+    @media (min-width: 900px) {
+      .connector-pipe { display: flex; }
+    }
+
+    .pipe-line {
+      width: 60px;
+      height: 4px;
+      background: linear-gradient(90deg, var(--amber), var(--cyan));
+      border-radius: 2px;
+      position: relative;
+      opacity: 0.3;
+      transition: opacity 0.5s;
+    }
+    .pipe-line.active { opacity: 1; }
+
+    .pipe-line::before, .pipe-line::after {
+      content: '';
+      position: absolute;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      top: 50%; transform: translateY(-50%);
+      box-shadow: 0 0 10px var(--amber);
+    }
+    .pipe-line::before { left: -4px; }
+    .pipe-line::after { right: -4px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+    .pipe-particles {
+      position: absolute;
+      width: 60px; height: 20px;
+      overflow: hidden;
+    }
+    .pipe-particles span {
+      position: absolute;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--amber);
+      left: 0; top: 50%; transform: translateY(-50%);
+      opacity: 0;
+    }
+    .pipe-line.active + .pipe-particles span {
+      animation: pipeFlow 1.2s linear infinite;
+    }
+    .pipe-line.active + .pipe-particles span:nth-child(2) { animation-delay: 0.4s; background: var(--coral); }
+    .pipe-line.active + .pipe-particles span:nth-child(3) { animation-delay: 0.8s; background: var(--cyan); }
+    @keyframes pipeFlow {
+      0% { left: 0; opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { left: 100%; opacity: 0; }
+    }
+
+    /* Cards */
+    .alchemy-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 1.75rem;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(20px);
+      box-shadow: 
+        0 20px 60px -20px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .alchemy-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 
+        0 30px 70px -20px rgba(0,0,0,0.7),
+        inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    .card-glow {
+      position: absolute;
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.15;
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+    .card-glow.input { background: var(--amber); top: -50px; left: -50px; }
+    .card-glow.output { background: var(--cyan); bottom: -50px; right: -50px; }
+    .alchemy-card:hover .card-glow { opacity: 0.25; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1.25rem;
+    }
+    .card-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--amber);
+      opacity: 0.5;
+      line-height: 1;
+    }
+    .alchemy-card.output-card .card-num { color: var(--cyan); }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .card-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Dropzone */
+    .dropzone-v2 {
+      border: 2px dashed rgba(255,255,255,0.1);
+      border-radius: 20px;
+      height: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      background: rgba(0,0,0,0.2);
+    }
+    .dropzone-v2:hover, .dropzone-v2.dragover {
+      border-color: var(--amber);
+      background: rgba(245,158,11,0.04);
+      box-shadow: inset 0 0 40px rgba(245,158,11,0.05);
+    }
+    .dropzone-v2.has-image {
+      border-style: solid;
+      border-color: rgba(245,158,11,0.3);
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--amber), transparent);
+      box-shadow: 0 0 20px var(--amber);
+      opacity: 0;
+      z-index: 5;
+    }
+    .dropzone-v2.has-image .scan-line {
+      animation: scanMove 2.5s ease-in-out infinite;
+      opacity: 0.7;
+    }
+    @keyframes scanMove {
+      0% { top: 0; }
+      50% { top: 100%; }
+      100% { top: 0; }
+    }
+
+    .dropzone-v2 .dz-icon {
+      width: 56px; height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(245,158,11,0.05));
+      border: 1px solid rgba(245,158,11,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+      color: var(--amber);
+      transition: all 0.3s ease;
+    }
+    .dropzone-v2:hover .dz-icon {
+      transform: scale(1.1) rotate(-5deg);
+      box-shadow: 0 0 30px rgba(245,158,11,0.2);
+    }
+    .dropzone-v2 .dz-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 0.25rem;
+    }
+    .dropzone-v2 .dz-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    #input-preview-v2 {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: none;
+      border-radius: 18px;
+    }
+
+    /* Transmute Button */
+    .transmute-btn {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: 1.1rem 1.5rem;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, var(--amber) 0%, var(--coral) 50%, var(--rose) 100%);
+      color: #fff;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 30px -5px rgba(245,158,11,0.4);
+    }
+    .transmute-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 15px 40px -5px rgba(245,158,11,0.5);
+    }
+    .transmute-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .transmute-btn .btn-shine {
+      position: absolute;
+      top: 0; left: -100%;
+      width: 50%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.6s;
+    }
+    .transmute-btn:hover:not(:disabled) .btn-shine {
+      left: 150%;
+      transition: left 0.8s ease;
+    }
+
+    /* Output Viewport */
+    .output-viewport-v2 {
+      border-radius: 20px;
+      height: 260px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .placeholder-v2 {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .placeholder-v2 .ph-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      background: rgba(6,182,212,0.08);
+      border: 1px solid rgba(6,182,212,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan);
+    }
+
+    /* Cooking Animation */
+    .cooking-stage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .cooking-stage.active { display: flex; }
+
+    .cauldron {
+      width: 100px; height: 100px;
+      position: relative;
+    }
+    .cauldron-ring {
+      position: absolute;
+      inset: 0;
+      border: 3px solid transparent;
+      border-top-color: var(--amber);
+      border-right-color: var(--coral);
+      border-radius: 50%;
+      animation: cauldronSpin 2s linear infinite;
+    }
+    .cauldron-ring:nth-child(2) {
+      inset: 10px;
+      border-top-color: var(--cyan);
+      border-right-color: var(--lime);
+      animation-direction: reverse;
+      animation-duration: 1.5s;
+    }
+    .cauldron-ring:nth-child(3) {
+      inset: 20px;
+      border-top-color: var(--rose);
+      border-right-color: var(--amber);
+      animation-duration: 1s;
+    }
+    @keyframes cauldronSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .cooking-status {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--amber);
+      min-height: 1.5em;
+      text-align: center;
+    }
+
+    .cooking-particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .cooking-particles span {
+      position: absolute;
+      bottom: 20px;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      animation: steamRise 2s ease-out infinite;
+      opacity: 0;
+    }
+    .cooking-particles span:nth-child(1) { left: 30%; animation-delay: 0s; background: var(--amber); }
+    .cooking-particles span:nth-child(2) { left: 50%; animation-delay: 0.5s; background: var(--coral); width: 4px; height: 4px; }
+    .cooking-particles span:nth-child(3) { left: 70%; animation-delay: 1s; background: var(--lime); width: 5px; height: 5px; }
+    .cooking-particles span:nth-child(4) { left: 40%; animation-delay: 1.3s; background: var(--cyan); width: 3px; height: 3px; }
+    @keyframes steamRise {
+      0% { transform: translateY(0) scale(1); opacity: 0; }
+      20% { opacity: 0.8; }
+      100% { transform: translateY(-120px) scale(0); opacity: 0; }
+    }
+
+    /* Result */
+    .result-img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: none;
+      animation: resultReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes resultReveal {
+      from { opacity: 0; transform: scale(1.1) translateY(10px); filter: brightness(2); }
+      to { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1); }
+    }
+
+    .result-details {
+      margin-top: 1.25rem;
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+      animation: detailsSlide 0.5s 0.3s ease both;
+    }
+    @keyframes detailsSlide {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #fff, var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .result-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+    .meta-chip {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 0.75rem 0.5rem;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    .meta-chip:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.12);
+      transform: translateY(-2px);
+    }
+    .meta-chip-label {
+      font-size: 0.6rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.35rem;
+    }
+    .meta-chip-value {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Confetti */
+    .confetti-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+      overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 8px; height: 8px;
+      top: -10px;
+      animation: confettiFall 3s ease-out forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* Mobile connector fallback */
+    .mobile-connector {
+      display: flex;
+      justify-content: center;
+      padding: 0.5rem 0;
+    }
+    @media (min-width: 900px) {
+      .mobile-connector { display: none; }
+    }
+    .mobile-connector svg {
+      color: var(--muted);
+      animation: bounceDown 1.5s ease-in-out infinite;
+    }
+    @keyframes bounceDown {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(6px); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-mesh"></div>
+  <div class="bg-grid"></div>
+
+  <header class="app-header">
+    <div class="badge-pill">
+      <span class="live-dot"></span>
+      Culinary Alchemy Engine v2.0
+    </div>
+    <h1>Cart2Plate AI</h1>
+    <p>Drop your raw groceries into the transmutation chamber. Watch ordinary ingredients become extraordinary cuisine.</p>
+  </header>
+
+  <main class="alchemy-stage">
+    <!-- INPUT CARD -->
+    <section class="alchemy-card input-card">
+      <div class="card-glow input"></div>
+      <div class="card-header">
+        <span class="card-num">01</span>
+        <div>
+          <div class="card-title">Ingredient Scanner</div>
+          <div class="card-sub">Upload raw produce & goods</div>
+        </div>
+      </div>
+
+      <div class="dropzone-v2" id="dropzone" onclick="document.getElementById('file-input').click()">
+        <div class="scan-line"></div>
+        <div class="dz-icon">
+          <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        </div>
+        <div class="dz-title">Drop ingredients here</div>
+        <div class="dz-hint">PNG, JPG, WEBP up to 10MB</div>
+        <img id="input-preview-v2" alt="Preview" />
+      </div>
+
+      <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFile(this.files[0])" />
+
+      <button class="transmute-btn" id="transmute-btn" disabled onclick="startTransmutation()">
+        <span class="btn-shine"></span>
+        <span style="position:relative; z-index:2; display:flex; align-items:center; justify-content:center; gap:8px;">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Transmute to Gourmet
+        </span>
+      </button>
+    </section>
+
+    <!-- CONNECTOR -->
+    <div class="connector-pipe">
+      <div class="pipe-line" id="pipe-line"></div>
+      <div class="pipe-particles">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="mobile-connector">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    </div>
+
+    <!-- OUTPUT CARD -->
+    <section class="alchemy-card output-card">
+      <div class="card-glow output"></div>
+      <div class="card-header">
+        <span class="card-num">02</span>
+        <div>
+          <div class="card-title">Gourmet Output</div>
+          <div class="card-sub">Plated masterpiece result</div>
+        </div>
+      </div>
+
+      <div class="output-viewport-v2">
+        <div class="placeholder-v2" id="placeholder-v2">
+          <div class="ph-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+          </div>
+          <span>Awaiting transmutation...</span>
+        </div>
+
+        <div class="cooking-stage" id="cooking-stage">
+          <div class="cooking-particles">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="cauldron">
+            <div class="cauldron-ring"></div>
+            <div class="cauldron-ring"></div>
+            <div class="cauldron-ring"></div>
+          </div>
+          <div class="cooking-status" id="cooking-status">Calibrating flavor matrix...</div>
+        </div>
+
+        <img id="result-img" class="result-img" alt="Gourmet Result" />
+      </div>
+
+      <div class="result-details" id="result-details">
+        <div>
+          <div class="result-title" id="result-title">Deconstructed Harvest Bowl</div>
+          <div class="result-desc" id="result-desc">Raw market ingredients emulsified with herb infusions, resting on a base of reduction glaze and edible flowers.</div>
+        </div>
+        <div class="meta-row">
+          <div class="meta-chip">
+            <div class="meta-chip-label">Style</div>
+            <div class="meta-chip-value">Fine Dining</div>
+          </div>
+          <div class="meta-chip">
+            <div class="meta-chip-label">Engine</div>
+            <div class="meta-chip-value">SDXL Comfy</div>
+          </div>
+          <div class="meta-chip">
+            <div class="meta-chip-label">Render</div>
+            <div class="meta-chip-value">~12s</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="confetti-container" id="confetti-container"></div>
+
+  <script>
+    const COMFY_URL = "http://127.0.0.1:8188";
+    
+    const STATUS_LINES = [
+      "Analyzing molecular structures...",
+      "Extracting umami compounds...",
+      "Applying Maillard reaction shaders...",
+      "Garnishing with micro-herbs...",
+      "Plating with tweezers...",
+      "Adding edible gold leaf...",
+      "Finalizing presentation..."
+    ];
+    
+    const DISHES = [
+      { title: "Deconstructed Harvest Bowl", desc: "Raw market ingredients emulsified with herb infusions, resting on a base of balsamic reduction and edible violas." },
+      { title: "Sunset Ceviche Tacos", desc: "Citrus-cured market fish on charred corn tortillas with pickled onion and habanero crema." },
+      { title: "Truffle Arborio Risotto", desc: "Creamy aged parmesan risotto finished with black truffle shavings and crispy sage." },
+      { title: "Smoked Miso Glazed Eggplant", desc: "Charred eggplant with sweet white miso, toasted sesame, and scallion oil." },
+      { title: "Saffron Seafood Orzo", desc: "Golden saffron broth with seared scallops, mussels, and lemon-zest orzo." }
+    ];
+
+    let currentFile = null;
+    const dropzone = document.getElementById('dropzone');
+    const preview = document.getElementById('input-preview-v2');
+    const btn = document.getElementById('transmute-btn');
+    const fileInput = document.getElementById('file-input');
+
+    // Background particles
+    const colors = ['#f59e0b', '#06b6d4', '#e11d48', '#84cc16'];
+    for (let i = 0; i < 20; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.width = p.style.height = (2 + Math.random() * 4) + 'px';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.animationDuration = (8 + Math.random() * 12) + 's';
+      p.style.animationDelay = Math.random() * 10 + 's';
+      document.body.appendChild(p);
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      currentFile = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        preview.src = e.target.result;
+        preview.style.display = 'block';
+        dropzone.classList.add('has-image');
+        btn.disabled = false;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    function fireConfetti() {
+      const container = document.getElementById('confetti-container');
+      container.innerHTML = '';
+      const shapes = ['■','●','▲','◆'];
+      const palette = ['#f59e0b','#06b6d4','#e11d48','#84cc16','#f97316','#8b5cf6'];
+      for (let i = 0; i < 40; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.innerText = shapes[Math.floor(Math.random() * shapes.length)];
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.color = palette[Math.floor(Math.random() * palette.length)];
+        el.style.fontSize = (8 + Math.random() * 12) + 'px';
+        el.style.animationDuration = (2 + Math.random() * 2) + 's';
+        el.style.animationDelay = Math.random() * 0.5 + 's';
+        container.appendChild(el);
+      }
+      setTimeout(() => container.innerHTML = '', 4000);
+    }
+
+    async function startTransmutation() {
+      const placeholder = document.getElementById('placeholder-v2');
+      const cooking = document.getElementById('cooking-stage');
+      const statusText = document.getElementById('cooking-status');
+      const resultImg = document.getElementById('result-img');
+      const details = document.getElementById('result-details');
+      const pipeLine = document.getElementById('pipe-line');
+      const title = document.getElementById('result-title');
+      const desc = document.getElementById('result-desc');
+
+      btn.disabled = true;
+      placeholder.style.display = 'none';
+      resultImg.style.display = 'none';
+      details.style.display = 'none';
+      cooking.classList.add('active');
+      pipeLine.classList.add('active');
+
+      let step = 0;
+      statusText.innerText = STATUS_LINES[0];
+      const interval = setInterval(() => {
+        step = (step + 1) % STATUS_LINES.length;
+        statusText.innerText = STATUS_LINES[step];
+      }, 1800);
+
+      try {
+        // --- REAL COMFYUI INTEGRATION (preserved from your original) ---
+        const imageName = await uploadImage(currentFile);
+        const promptId = await queueComfyPrompt(imageName);
+        const finalUrl = await pollHistory(promptId);
+        
+        // --- END REAL INTEGRATION ---
+        
+        clearInterval(interval);
+        cooking.classList.remove('active');
+        pipeLine.classList.remove('active');
+
+        const dish = DISHES[Math.floor(Math.random() * DISHES.length)];
+        title.innerText = dish.title;
+        desc.innerText = dish.desc;
+
+        resultImg.src = finalUrl;
+        resultImg.style.display = 'block';
+        details.style.display = 'flex';
+        fireConfetti();
+
+      } catch (err) {
+        console.error(err);
+        clearInterval(interval);
+        cooking.classList.remove('active');
+        pipeLine.classList.remove('active');
+        placeholder.innerHTML = '<span style="color:#e11d48">Transmutation failed. Is ComfyUI running on port 8188?</span>';
+        placeholder.style.display = 'flex';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // --- Your original ComfyUI API functions (unchanged) ---
+    async function uploadImage(file) {
+      const formData = new FormData();
+      formData.append("image", file);
+      const res = await fetch(`${COMFY_URL}/upload/image`, { method: 'POST', body: formData });
+      if (!res.ok) throw new Error("Upload failed");
+      const data = await res.json();
+      return data.name;
+    }
+
+    async function queueComfyPrompt(imageName) {
+      const payload = {
+        "prompt": {
+          "1": { "inputs": { "image": imageName }, "class_type": "LoadImage" },
+          "2": { "inputs": { "filename_prefix": "CartToPlate", "images": ["1", 0] }, "class_type": "SaveImage" }
+        }
+      };
+      const res = await fetch(`${COMFY_URL}/prompt`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("Prompt failed");
+      const data = await res.json();
+      return data.prompt_id;
+    }
+
+    async function pollHistory(promptId) {
+      return new Promise((resolve, reject) => {
+        const interval = setInterval(async () => {
+          try {
+            const res = await fetch(`${COMFY_URL}/history/${promptId}`);
+            const data = await res.json();
+            if (data[promptId]) {
+              clearInterval(interval);
+              const outputs = data[promptId].outputs;
+              const nodeKey = Object.keys(outputs)[0];
+              const img = outputs[nodeKey].images[0];
+              resolve(`${COMFY_URL}/view?filename=${img.filename}&subfolder=${img.subfolder}&type=${img.type}`);
+            }
+          } catch (e) {
+            clearInterval(interval);
+            reject(e);
+          }
+        }, 1500);
+      });
+    }
+  </script>
+</body>
+</html>
